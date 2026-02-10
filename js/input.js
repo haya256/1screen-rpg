@@ -24,6 +24,50 @@ function initInput() {
   document.addEventListener('keyup', (e) => {
     keyState[e.key] = false;
   });
+
+  initVirtualButtons();
+}
+
+function initVirtualButtons() {
+  // Detect touch device using pointer media query
+  const isTouchDevice = matchMedia('(pointer: coarse)').matches;
+  if (!isTouchDevice) return;
+
+  // Show virtual controls
+  const virtualControls = document.getElementById('virtual-controls');
+  if (virtualControls) {
+    virtualControls.classList.add('show');
+  }
+
+  // Add touch event listeners to all virtual buttons
+  document.querySelectorAll('#virtual-controls button').forEach(btn => {
+    const key = btn.dataset.key;
+
+    // touchstart: equivalent to keydown
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      // Initialize audio on first touch
+      initAudio();
+      if (!keyState[key]) {
+        keyPressed[key] = true;
+      }
+      keyState[key] = true;
+      btn.classList.add('active');
+    });
+
+    // touchend: equivalent to keyup
+    btn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      keyState[key] = false;
+      btn.classList.remove('active');
+    });
+
+    // touchcancel: handle when touch is interrupted
+    btn.addEventListener('touchcancel', (e) => {
+      keyState[key] = false;
+      btn.classList.remove('active');
+    });
+  });
 }
 
 // Check if key was just pressed (one-shot)
