@@ -29,14 +29,20 @@ function initInput() {
 }
 
 function initVirtualButtons() {
-  // Detect touch device using pointer media query
-  const isTouchDevice = matchMedia('(pointer: coarse)').matches;
+  // Detect touch device using multiple methods
+  const isTouchDevice =
+    matchMedia('(pointer: coarse)').matches ||
+    ('ontouchstart' in window) ||
+    (navigator.maxTouchPoints > 0) ||
+    window.innerWidth <= 1024; // fallback for tablets
+
   if (!isTouchDevice) return;
 
   // Show virtual controls
   const virtualControls = document.getElementById('virtual-controls');
   if (virtualControls) {
     virtualControls.classList.add('show');
+    virtualControls.style.display = 'flex'; // Force display
   }
 
   // Add touch event listeners to all virtual buttons

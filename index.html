@@ -110,6 +110,12 @@
     font-weight: normal;
     margin-top: 2px;
   }
+  /* Show virtual controls on tablets and mobile */
+  @media (max-width: 1024px) {
+    #virtual-controls.show {
+      display: flex !important;
+    }
+  }
   /* Tablet Landscape Layout */
   @media (min-width: 768px) and (max-width: 1023px) and (orientation: landscape) {
     #game-container {
@@ -123,8 +129,8 @@
       flex-grow: 1;
     }
   }
-  /* Hide virtual controls on desktop (coarse pointer = touch device) */
-  @media (pointer: fine) {
+  /* Hide virtual controls on desktop by default */
+  @media (min-width: 1025px) and (pointer: fine) {
     #virtual-controls {
       display: none !important;
     }
