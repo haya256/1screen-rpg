@@ -25,6 +25,53 @@ function initRenderer() {
     }
     screenEl.appendChild(row);
   }
+
+  // Adjust screen scale to fit viewport
+  adjustScreenScale();
+  window.addEventListener('resize', adjustScreenScale);
+}
+
+function adjustScreenScale() {
+  const gameContainer = document.getElementById('game-container');
+  const screenEl = document.getElementById('screen');
+  const virtualControls = document.getElementById('virtual-controls');
+
+  if (!gameContainer || !screenEl) return;
+
+  // Reset scale to measure actual size
+  gameContainer.style.transform = 'scale(1)';
+  gameContainer.style.transformOrigin = 'top center';
+
+  // Wait for next frame to get accurate measurements
+  requestAnimationFrame(() => {
+    const screenWidth = screenEl.offsetWidth;
+    const screenHeight = screenEl.offsetHeight;
+
+    // Get available viewport size
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    // Reserve space for virtual controls if shown
+    const virtualControlsHeight = virtualControls && virtualControls.classList.contains('show')
+      ? virtualControls.offsetHeight + 32 // include gap
+      : 0;
+
+    // Calculate available space (with some padding)
+    const availableWidth = viewportWidth - 32; // 16px padding on each side
+    const availableHeight = viewportHeight - virtualControlsHeight - 32; // padding
+
+    // Calculate scale to fit
+    const scaleX = availableWidth / screenWidth;
+    const scaleY = availableHeight / screenHeight;
+    const scale = Math.min(scaleX, scaleY, 1); // don't scale up, only down
+
+    // Apply scale
+    if (scale < 1) {
+      gameContainer.style.transform = `scale(${scale})`;
+    } else {
+      gameContainer.style.transform = 'scale(1)';
+    }
+  });
 }
 
 // Create empty buffer
