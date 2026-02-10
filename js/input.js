@@ -1,0 +1,72 @@
+// ===== input.js - Key Input Handling =====
+
+const keyState = {};
+const keyPressed = {}; // one-shot press detection
+
+function initInput() {
+  document.addEventListener('keydown', (e) => {
+    // Prevent default for game keys
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','z','x','Z','X'].includes(e.key)) {
+      e.preventDefault();
+    }
+    if (!keyState[e.key]) {
+      keyPressed[e.key] = true;
+    }
+    keyState[e.key] = true;
+  });
+
+  document.addEventListener('keyup', (e) => {
+    keyState[e.key] = false;
+  });
+}
+
+// Check if key was just pressed (one-shot)
+function isKeyPressed(key) {
+  if (keyPressed[key]) {
+    keyPressed[key] = false;
+    return true;
+  }
+  return false;
+}
+
+// Check if key is held
+function isKeyHeld(key) {
+  return !!keyState[key];
+}
+
+// Clear all pressed states (call at end of frame)
+function clearKeyPressed() {
+  for (const k in keyPressed) {
+    keyPressed[k] = false;
+  }
+}
+
+// Convenience: check directional input (returns {dx, dy})
+function getDirectionPressed() {
+  let dx = 0, dy = 0;
+  if (isKeyPressed('ArrowUp') || isKeyPressed('w') || isKeyPressed('W')) dy = -1;
+  if (isKeyPressed('ArrowDown') || isKeyPressed('s') || isKeyPressed('S')) dy = 1;
+  if (isKeyPressed('ArrowLeft') || isKeyPressed('a') || isKeyPressed('A')) dx = -1;
+  if (isKeyPressed('ArrowRight') || isKeyPressed('d') || isKeyPressed('D')) dx = 1;
+  return { dx, dy };
+}
+
+// Convenience: check directional hold (for continuous movement)
+function getDirectionHeld() {
+  let dx = 0, dy = 0;
+  if (isKeyHeld('ArrowUp') || isKeyHeld('w') || isKeyHeld('W')) dy = -1;
+  if (isKeyHeld('ArrowDown') || isKeyHeld('s') || isKeyHeld('S')) dy = 1;
+  if (isKeyHeld('ArrowLeft') || isKeyHeld('a') || isKeyHeld('A')) dx = -1;
+  if (isKeyHeld('ArrowRight') || isKeyHeld('d') || isKeyHeld('D')) dx = 1;
+  return { dx, dy };
+}
+
+// Check confirm key (Enter or Z)
+function isConfirmPressed() {
+  return isKeyPressed('Enter') || isKeyPressed('z') || isKeyPressed('Z');
+}
+
+// Check cancel key (Escape or X)
+function isCancelPressed() {
+  return isKeyPressed('Escape') || isKeyPressed('x') || isKeyPressed('X');
+}

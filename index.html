@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>1画面RPG</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  #screen {
+    font-family: 'Courier New', 'Monaco', 'Menlo', monospace;
+    font-size: 14px;
+    line-height: 1;
+    letter-spacing: 0px;
+    background: #000;
+    padding: 4px;
+    border: 2px solid #333;
+  }
+  #screen div {
+    height: 20px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  #screen span {
+    display: inline-block;
+    width: 2ch;
+    height: 20px;
+    text-align: center;
+    overflow: hidden;
+    vertical-align: top;
+  }
+</style>
+</head>
+<body>
+<pre id="screen"></pre>
+<script src="js/config.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/input.js"></script>
+<script src="js/map.js"></script>
+<script src="js/player.js"></script>
+<script src="js/dialog.js"></script>
+<script src="js/events.js"></script>
+<script src="js/field.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
