@@ -37,17 +37,20 @@ function addExp(amount) {
   if (nextLv <= 10 && player.exp >= LEVELS[nextLv].exp) {
     player.level = nextLv;
     const lvData = LEVELS[nextLv];
+    const prevMaxHp = player.maxHp;
+    const prevMaxMp = player.maxMp;
     player.maxHp = lvData.maxHp;
     player.maxMp = lvData.maxMp;
     player.baseAtk = lvData.atk;
     player.baseDef = lvData.def;
-    player.hp = player.maxHp;
-    player.mp = player.maxMp;
+    // Increase HP/MP by the amount gained, not full recovery
+    player.hp = Math.min(player.maxHp, player.hp + (lvData.maxHp - prevMaxHp));
+    player.mp = Math.min(player.maxMp, player.mp + (lvData.maxMp - prevMaxMp));
     messages.push(`レベルが ${nextLv} にあがった！`);
     messages.push(`HP:${lvData.maxHp} MP:${lvData.maxMp} ATK:${lvData.atk} DEF:${lvData.def}`);
     if (lvData.spell && !player.spells.includes(lvData.spell)) {
       player.spells.push(lvData.spell);
-      messages.push(`${SPELLS[lvData.spell].name}を おぼえた！`);
+      messages.push(`${SPELLS[lvData.spell].name}のじゅもんを おぼえた！`);
     }
   }
   return messages;

@@ -6,8 +6,14 @@ const keyPressed = {}; // one-shot press detection
 function initInput() {
   document.addEventListener('keydown', (e) => {
     // Prevent default for game keys
-    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','z','x','Z','X'].includes(e.key)) {
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace','z','x','Z','X','m','M'].includes(e.key)) {
       e.preventDefault();
+    }
+    // Initialize audio on first keypress
+    initAudio();
+    // Mute toggle
+    if (e.key === 'm' || e.key === 'M') {
+      toggleMute();
     }
     if (!keyState[e.key]) {
       keyPressed[e.key] = true;
@@ -66,7 +72,7 @@ function isConfirmPressed() {
   return isKeyPressed('Enter') || isKeyPressed('z') || isKeyPressed('Z');
 }
 
-// Check cancel key (Escape or X)
+// Check cancel key (Escape, X, or Backspace)
 function isCancelPressed() {
-  return isKeyPressed('Escape') || isKeyPressed('x') || isKeyPressed('X');
+  return isKeyPressed('Escape') || isKeyPressed('x') || isKeyPressed('X') || isKeyPressed('Backspace');
 }

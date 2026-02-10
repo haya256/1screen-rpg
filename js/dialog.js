@@ -8,6 +8,7 @@ let messageTimer = 0;
 const TYPE_SPEED = 2; // frames per char
 let messageCallback = null;
 let previousState = 'field';
+let _nextMessageCalled = false;
 
 // Show a message (can queue multiple)
 function showMessage(text, callback) {
@@ -35,6 +36,7 @@ function showMessages(texts, callback) {
 }
 
 function nextMessage() {
+  _nextMessageCalled = true;
   if (messageQueue.length === 0) {
     // Only restore if callback didn't already change state
     if (gameState === 'message') {
@@ -67,9 +69,13 @@ function updateMessage() {
   } else {
     // Message complete, wait for confirm
     if (isConfirmPressed()) {
+      playSE('confirm');
       if (messageCallback) {
-        messageCallback();
+        _nextMessageCalled = false;
+        const cb = messageCallback;
         messageCallback = null;
+        cb();
+        if (_nextMessageCalled) return;
       }
       nextMessage();
     }

@@ -5,20 +5,33 @@ let frameCount = 0;
 
 // Title screen
 let titleCursor = 0;
+const TITLE_MENU_ITEMS = ['はじめから', 'あそびかた', 'サウンド'];
 
 function updateTitle() {
-  if (isKeyPressed('ArrowUp') || isKeyPressed('w')) titleCursor = 0;
-  if (isKeyPressed('ArrowDown') || isKeyPressed('s')) titleCursor = 1;
+  const prevCursor = titleCursor;
+  if (isKeyPressed('ArrowUp') || isKeyPressed('w')) titleCursor = Math.max(0, titleCursor - 1);
+  if (isKeyPressed('ArrowDown') || isKeyPressed('s')) titleCursor = Math.min(TITLE_MENU_ITEMS.length - 1, titleCursor + 1);
+  if (titleCursor !== prevCursor) playSE('cursor');
+
   if (isConfirmPressed()) {
     if (titleCursor === 0) {
+      playSE('confirm');
       // New game
       resetPlayer();
       parseMap();
       gameState = 'field';
+      playBGM('field');
       showMessages([
         'おうさまに はなしかけよう。',
       ]);
+    } else if (titleCursor === 2) {
+      playSE('confirm');
+      toggleMute();
     }
+  }
+  // Start title BGM if not already playing
+  if (currentBGM !== 'title' && gameState === 'title') {
+    playBGM('title');
   }
 }
 
@@ -46,15 +59,19 @@ function renderTitle(buf) {
   const startY = titleY + 12;
   const p1 = titleCursor === 0 ? '>' : ' ';
   const p2 = titleCursor === 1 ? '>' : ' ';
+  const p3 = titleCursor === 2 ? '>' : ' ';
   drawText(buf, 30, startY, p1 + 'はじめから', '#fff', '#000');
   drawText(buf, 30, startY + 2, p2 + 'あそびかた', '#fff', '#000');
+  const soundStatus = isMuted ? 'OFF' : 'ON';
+  drawText(buf, 30, startY + 4, p3 + 'サウンド: ' + soundStatus, '#fff', '#000');
 
   if (titleCursor === 1) {
-    drawBox(buf, 10, startY + 4, 60, 7, '#fff', '#002');
-    drawText(buf, 12, startY + 5, '矢印キー / WASD : いどう', '#fff', '#002');
-    drawText(buf, 12, startY + 6, 'Enter / Z       : けってい / はなす', '#fff', '#002');
-    drawText(buf, 12, startY + 7, 'Escape / X      : キャンセル / メニュー', '#fff', '#002');
-    drawText(buf, 12, startY + 9, 'まおうを たおして おひめさまを たすけよう！', '#ff0', '#002');
+    drawBox(buf, 10, startY + 6, 60, 8, '#fff', '#002');
+    drawText(buf, 12, startY + 7, '矢印キー / WASD : いどう', '#fff', '#002');
+    drawText(buf, 12, startY + 8, 'Enter / Z       : けってい / はなす', '#fff', '#002');
+    drawText(buf, 12, startY + 9, 'Escape / X      : キャンセル / メニュー', '#fff', '#002');
+    drawText(buf, 12, startY + 10, 'M               : サウンドON/OFF', '#fff', '#002');
+    drawText(buf, 12, startY + 12, 'まおうを たおして おひめさまを たすけよう！', '#ff0', '#002');
   }
 
   // Blinking prompt
@@ -71,6 +88,7 @@ function updateEnding() {
   if (endingTimer > 60 && isConfirmPressed()) {
     gameState = 'title';
     endingTimer = 0;
+    playBGM('title');
   }
 }
 
@@ -116,6 +134,7 @@ function renderHUD(buf) {
   drawText(buf, 48, y, `EXP:${player.exp}`, '#fff', '#004');
   const zoneName = getZone(player.y);
   drawText(buf, 62, y, zoneName ? zoneName.name : '', '#aaa', '#004');
+  if (isMuted) drawText(buf, 75, y, 'MUTE', '#f44', '#004');
 }
 
 // Main update

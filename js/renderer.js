@@ -45,12 +45,20 @@ function renderBuffer(buf) {
     for (let x = 0; x < SCREEN_W; x++) {
       const cell = buf[y][x];
       const prev = prevBuf[y][x];
-      if (cell.ch !== prev.ch || cell.color !== prev.color || cell.bg !== prev.bg) {
+      if (cell.ch !== prev.ch || cell.color !== prev.color || cell.bg !== prev.bg || cell.animate !== prev.animate) {
         const span = spans[y][x];
         span.textContent = cell.ch;
         span.style.color = cell.color;
         span.style.backgroundColor = cell.bg;
-        prevBuf[y][x] = { ch: cell.ch, color: cell.color, bg: cell.bg };
+
+        // Player bounce animation
+        if (cell.animate === 'player') {
+          span.style.animation = 'playerBounce 1s ease-in-out infinite';
+        } else {
+          span.style.animation = '';
+        }
+
+        prevBuf[y][x] = { ch: cell.ch, color: cell.color, bg: cell.bg, animate: cell.animate };
       }
     }
   }

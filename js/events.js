@@ -42,6 +42,7 @@ function talkToNPC(x, y) {
           ], () => {
             player.flags.bridge_key = true;
             addItem('bridge_key', 1);
+            playSE('item_get');
             showMessage('はしのカギを てにいれた！');
           });
         } else {
@@ -138,6 +139,7 @@ function talkToPrincess() {
       'さあ、しろに もどりましょう！',
     ], () => {
       gameState = 'ending';
+      playBGM('ending');
     });
   }
 }
@@ -155,20 +157,24 @@ function openShop() {
   gameState = 'shop';
   shopState = 'main';
   shopCursor = 0;
+  playBGM('shop');
 }
 
 function updateShop() {
   if (shopState === 'main') {
     const opts = ['ぶきを かう', 'ぼうぐを かう', 'どうぐを かう', 'やめる'];
+    const prevSc = shopCursor;
     if (isKeyPressed('ArrowUp') || isKeyPressed('w')) shopCursor = (shopCursor - 1 + opts.length) % opts.length;
     if (isKeyPressed('ArrowDown') || isKeyPressed('s')) shopCursor = (shopCursor + 1) % opts.length;
+    if (shopCursor !== prevSc) playSE('cursor');
     if (isConfirmPressed()) {
+      playSE('confirm');
       if (shopCursor === 0) { shopState = 'buy_weapon'; shopSubCursor = 0; }
       else if (shopCursor === 1) { shopState = 'buy_armor'; shopSubCursor = 0; }
       else if (shopCursor === 2) { shopState = 'buy_item'; shopSubCursor = 0; }
-      else { gameState = 'field'; }
+      else { gameState = 'field'; playBGM('field'); }
     }
-    if (isCancelPressed()) gameState = 'field';
+    if (isCancelPressed()) { playSE('cancel'); gameState = 'field'; playBGM('field'); }
   } else if (shopState === 'buy_weapon') {
     updateShopBuy(SHOP_WEAPONS, WEAPONS, 'weapon');
   } else if (shopState === 'buy_armor') {
@@ -179,8 +185,10 @@ function updateShop() {
 }
 
 function updateShopBuy(list, table, type) {
+  const prevSs = shopSubCursor;
   if (isKeyPressed('ArrowUp') || isKeyPressed('w')) shopSubCursor = (shopSubCursor - 1 + list.length) % list.length;
   if (isKeyPressed('ArrowDown') || isKeyPressed('s')) shopSubCursor = (shopSubCursor + 1) % list.length;
+  if (shopSubCursor !== prevSs) playSE('cursor');
   if (isConfirmPressed()) {
     const id = list[shopSubCursor];
     const item = table[id];
@@ -189,35 +197,42 @@ function updateShopBuy(list, table, type) {
       const flagKey = 'has_' + id;
       if (!player.flags[flagKey]) {
         player.flags[flagKey] = true;
+        playSE('buy');
         if (type === 'weapon') equipWeapon(id);
         else equipArmor(id);
         showMessage(`${item.name}を かった！ そうびした！`);
       } else {
+        playSE('miss');
         showMessage('もう もっている！');
         player.gold += item.price; // refund
       }
     } else {
+      playSE('miss');
       showMessage('おかねが たりない！');
     }
   }
-  if (isCancelPressed()) { shopState = 'main'; }
+  if (isCancelPressed()) { playSE('cancel'); shopState = 'main'; }
 }
 
 function updateShopBuyItem() {
+  const prevSi = shopSubCursor;
   if (isKeyPressed('ArrowUp') || isKeyPressed('w')) shopSubCursor = (shopSubCursor - 1 + SHOP_ITEMS_LIST.length) % SHOP_ITEMS_LIST.length;
   if (isKeyPressed('ArrowDown') || isKeyPressed('s')) shopSubCursor = (shopSubCursor + 1) % SHOP_ITEMS_LIST.length;
+  if (shopSubCursor !== prevSi) playSE('cursor');
   if (isConfirmPressed()) {
     const id = SHOP_ITEMS_LIST[shopSubCursor];
     const item = ITEMS[id];
     if (player.gold >= item.price) {
       player.gold -= item.price;
+      playSE('buy');
       addItem(id, 1);
       showMessage(`${item.name}を かった！`);
     } else {
+      playSE('miss');
       showMessage('おかねが たりない！');
     }
   }
-  if (isCancelPressed()) { shopState = 'main'; }
+  if (isCancelPressed()) { playSE('cancel'); shopState = 'main'; }
 }
 
 function renderShop(buf) {

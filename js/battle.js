@@ -8,6 +8,7 @@ let battleSpellCursor = 0;
 let battleItemCursor = 0;
 let battleMessages = [];
 let battleMessageIndex = 0;
+let battleMessageSE = []; // SE to play when each message appears
 let battleResult = null; // 'win', 'lose', 'run'
 let battleRewards = null;
 let battleEnemyId = '';
@@ -23,21 +24,31 @@ function startBattle(enemyId) {
   battleResult = null;
   battleRewards = null;
   gameState = 'battle';
+  playSE('battle_start');
+  playBGM(battleEnemy.isBoss ? 'boss' : 'battle');
   addBattleMessage(`${battleEnemy.name}が あらわれた！`);
 }
 
-function addBattleMessage(text) {
+function addBattleMessage(text, se) {
   battleMessages.push(text);
+  battleMessageSE.push(se || null);
 }
 
 function clearBattleMessages() {
   battleMessages = [];
+  battleMessageSE = [];
   battleMessageIndex = 0;
 }
 
 function updateBattle() {
   // If showing messages, wait for confirm
   if (battleMessageIndex < battleMessages.length) {
+    // Play SE for current message (only once)
+    if (battleMessageIndex < battleMessageSE.length && battleMessageSE[battleMessageIndex]) {
+      const se = battleMessageSE[battleMessageIndex];
+      battleMessageSE[battleMessageIndex] = null; // prevent repeat
+      playSE(se);
+    }
     if (isConfirmPressed()) {
       battleMessageIndex++;
       if (battleMessageIndex >= battleMessages.length) {
@@ -50,6 +61,7 @@ function updateBattle() {
           return;
         } else if (battleResult === 'run') {
           gameState = 'field';
+          playBGM('field');
           return;
         } else if (battleState === 'enemy_attack') {
           // Enemy finished, back to menu
@@ -74,12 +86,15 @@ function updateBattle() {
 const BATTLE_COMMANDS = ['たたかう', 'じゅもん', 'どうぐ', 'にげる'];
 
 function updateBattleMenu() {
+  const prev = battleCursor;
   if (isKeyPressed('ArrowUp') || isKeyPressed('w')) battleCursor = (battleCursor - 1 + 4) % 4;
   if (isKeyPressed('ArrowDown') || isKeyPressed('s')) battleCursor = (battleCursor + 1) % 4;
   if (isKeyPressed('ArrowLeft') || isKeyPressed('a')) battleCursor = (battleCursor - 2 + 4) % 4;
   if (isKeyPressed('ArrowRight') || isKeyPressed('d')) battleCursor = (battleCursor + 2) % 4;
+  if (battleCursor !== prev) playSE('cursor');
 
   if (isConfirmPressed()) {
+    playSE('confirm');
     clearBattleMessages();
     switch (battleCursor) {
       case 0: playerAttack(); break;
@@ -92,6 +107,7 @@ function updateBattleMenu() {
 
 function playerAttack() {
   battleState = 'player_attack';
+  playSE('attack');
   const atk = getPlayerAtk();
   const def = battleEnemy.def;
   const dmg = calcDamage(atk, def);
@@ -100,6 +116,7 @@ function playerAttack() {
 
   if (battleEnemyHp <= 0) {
     battleEnemyHp = 0;
+    playSE('enemy_defeat');
     addBattleMessage(`${battleEnemy.name}を たおした！`);
     battleResult = 'win';
     battleRewards = { exp: battleEnemy.exp, gold: battleEnemy.gold };
@@ -118,12 +135,12 @@ function enemyTurn() {
     if (spell.type === 'heal' && battleEnemyHp < battleEnemy.hp * 0.5) {
       const healed = Math.min(spell.power, battleEnemy.hp - battleEnemyHp);
       battleEnemyHp = Math.min(battleEnemy.hp, battleEnemyHp + spell.power);
-      addBattleMessage(`${battleEnemy.name}は ${spell.name}を となえた！\nHPが ${healed} かいふくした！`);
+      addBattleMessage(`${battleEnemy.name}は ${spell.name}を となえた！\nHPが ${healed} かいふくした！`, 'heal');
       return;
     } else if (spell.type === 'attack') {
       const dmg = Math.max(1, spell.power - Math.floor(getPlayerDef() / 4) + Math.floor(Math.random() * 8));
       player.hp -= dmg;
-      addBattleMessage(`${battleEnemy.name}は ${spell.name}を となえた！\nゆうしゃに ${dmg}の ダメージ！`);
+      addBattleMessage(`${battleEnemy.name}は ${spell.name}を となえた！\nゆうしゃに ${dmg}の ダメージ！`, 'spell');
       if (player.hp <= 0) {
         player.hp = 0;
         battleResult = 'lose';
@@ -138,7 +155,7 @@ function enemyTurn() {
   const def = getPlayerDef();
   const dmg = calcDamage(atk, def);
   player.hp -= dmg;
-  addBattleMessage(`${battleEnemy.name}の こうげき！\nゆうしゃに ${dmg}の ダメージ！`);
+  addBattleMessage(`${battleEnemy.name}の こうげき！\nゆうしゃに ${dmg}の ダメージ！`, 'hit');
 
   if (player.hp <= 0) {
     player.hp = 0;
@@ -159,13 +176,16 @@ function openBattleSpell() {
 }
 
 function updateBattleSpell() {
+  const prevSp = battleSpellCursor;
   if (isKeyPressed('ArrowUp') || isKeyPressed('w')) battleSpellCursor = (battleSpellCursor - 1 + player.spells.length) % player.spells.length;
   if (isKeyPressed('ArrowDown') || isKeyPressed('s')) battleSpellCursor = (battleSpellCursor + 1) % player.spells.length;
+  if (battleSpellCursor !== prevSp) playSE('cursor');
 
   if (isConfirmPressed()) {
     const spellId = player.spells[battleSpellCursor];
     const spell = SPELLS[spellId];
     if (player.mp < spell.mp) {
+      playSE('miss');
       clearBattleMessages();
       addBattleMessage('MPが たりない！');
       battleState = 'menu';
@@ -175,6 +195,7 @@ function updateBattleSpell() {
     clearBattleMessages();
 
     if (spell.type === 'attack') {
+      playSE('spell');
       const dmg = Math.max(1, spell.power + Math.floor(Math.random() * 10) - Math.floor(battleEnemy.def / 4));
       battleEnemyHp -= dmg;
       addBattleMessage(`ゆうしゃは ${spell.name}を となえた！\n${battleEnemy.name}に ${dmg}の ダメージ！`);
@@ -182,12 +203,14 @@ function updateBattleSpell() {
 
       if (battleEnemyHp <= 0) {
         battleEnemyHp = 0;
+        playSE('enemy_defeat');
         addBattleMessage(`${battleEnemy.name}を たおした！`);
         battleResult = 'win';
         battleRewards = { exp: battleEnemy.exp, gold: battleEnemy.gold };
         addBattleMessage(`${battleEnemy.exp}の けいけんちと ${battleEnemy.gold}Gを てにいれた！`);
       }
     } else if (spell.type === 'heal') {
+      playSE('heal');
       healPlayer(spell.power);
       addBattleMessage(`ゆうしゃは ${spell.name}を となえた！\nHPが ${spell.power} かいふくした！`);
       battleState = 'player_attack';
@@ -195,6 +218,7 @@ function updateBattleSpell() {
   }
 
   if (isCancelPressed()) {
+    playSE('cancel');
     battleState = 'menu';
   }
 }
@@ -216,13 +240,16 @@ function updateBattleItem() {
   const usable = player.items.filter(i => ITEMS[i.id].type === 'heal');
   if (usable.length === 0) { battleState = 'menu'; return; }
 
+  const prevIt = battleItemCursor;
   if (isKeyPressed('ArrowUp') || isKeyPressed('w')) battleItemCursor = (battleItemCursor - 1 + usable.length) % usable.length;
   if (isKeyPressed('ArrowDown') || isKeyPressed('s')) battleItemCursor = (battleItemCursor + 1) % usable.length;
+  if (battleItemCursor !== prevIt) playSE('cursor');
 
   if (isConfirmPressed()) {
     const inv = usable[battleItemCursor];
     const item = ITEMS[inv.id];
     removeItem(inv.id, 1);
+    playSE('heal');
     clearBattleMessages();
     healPlayer(item.power);
     addBattleMessage(`${item.name}を つかった！\nHPが ${item.power} かいふくした！`);
@@ -230,6 +257,7 @@ function updateBattleItem() {
   }
 
   if (isCancelPressed()) {
+    playSE('cancel');
     battleState = 'menu';
   }
 }
@@ -252,9 +280,11 @@ function tryRun() {
 
 // Battle win
 function onBattleWin() {
+  playSE('victory');
   player.gold += battleRewards.gold;
   const lvMsgs = addExp(battleRewards.exp);
   if (lvMsgs.length > 0) {
+    playSE('levelup');
     showMessages(lvMsgs, () => {
       afterBattleWin();
     });
@@ -264,32 +294,33 @@ function onBattleWin() {
 }
 
 function afterBattleWin() {
-  // Check for boss defeat flags
+  // Set field state BEFORE showMessage so previousState is correct
+  gameState = 'field';
+  playBGM('field');
+
   if (battleEnemyId === 'dragon') {
     player.flags.dragon_defeated = true;
     if (!player.flags.has_legend_armor) {
       player.flags.has_legend_armor = true;
+      playSE('item_get');
       showMessage('ドラゴンは でんせつのよろいを おとした！\nでんせつのよろいを てにいれた！');
     }
-  }
-  if (battleEnemyId === 'maou') {
+  } else if (battleEnemyId === 'maou') {
     player.flags.maou_defeated = true;
-    // After defeating maou, talk to princess
-    gameState = 'field';
     showMessage('まおうを たおした！\nおひめさまの もとへ いこう！');
-    return;
   }
-  gameState = 'field';
 }
 
 // Battle lose
 function onBattleLose() {
+  playSE('game_over');
   // Revive at castle with half gold
   player.hp = Math.floor(player.maxHp / 2);
   player.mp = Math.floor(player.maxMp / 2);
   player.gold = Math.floor(player.gold / 2);
   warpToCastle();
   gameState = 'field';
+  playBGM('field');
   showMessage('しろに はこばれた…\nゴールドが はんぶんに なった。');
 }
 
