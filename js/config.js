@@ -1,5 +1,7 @@
 // ===== config.js - Game Data Tables =====
 
+const GAME_VERSION = 'v2.1.0';
+
 const SCREEN_W = 80;
 const SCREEN_H = 30;
 

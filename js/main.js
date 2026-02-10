@@ -78,6 +78,18 @@ function renderTitle(buf) {
   if (Math.floor(frameCount / 30) % 2 === 0) {
     drawText(buf, Math.floor(SCREEN_W / 2) - 8, SCREEN_H - 2, 'PRESS ENTER TO START', '#888', '#000');
   }
+
+  // Version and debug info
+  drawText(buf, 1, SCREEN_H - 1, GAME_VERSION, '#666', '#000');
+
+  // Touch device debug info (right side)
+  const debugInfo = `Touch:${touchDeviceDebugInfo.isTouchDevice ? 'Y' : 'N'} ` +
+                    `PC:${touchDeviceDebugInfo.pointerCoarse ? 'Y' : 'N'} ` +
+                    `TS:${touchDeviceDebugInfo.ontouchstart ? 'Y' : 'N'} ` +
+                    `TP:${touchDeviceDebugInfo.maxTouchPoints} ` +
+                    `W:${touchDeviceDebugInfo.windowWidth} ` +
+                    `VC:${touchDeviceDebugInfo.virtualControlsShown ? 'Y' : 'N'}`;
+  drawText(buf, SCREEN_W - debugInfo.length - 1, SCREEN_H - 1, debugInfo, '#666', '#000');
 }
 
 // Ending screen

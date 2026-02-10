@@ -3,6 +3,16 @@
 const keyState = {};
 const keyPressed = {}; // one-shot press detection
 
+// Touch device detection debug info
+let touchDeviceDebugInfo = {
+  isTouchDevice: false,
+  pointerCoarse: false,
+  ontouchstart: false,
+  maxTouchPoints: 0,
+  windowWidth: 0,
+  virtualControlsShown: false
+};
+
 function initInput() {
   document.addEventListener('keydown', (e) => {
     // Prevent default for game keys
@@ -30,11 +40,21 @@ function initInput() {
 
 function initVirtualButtons() {
   // Detect touch device using multiple methods
-  const isTouchDevice =
-    matchMedia('(pointer: coarse)').matches ||
-    ('ontouchstart' in window) ||
-    (navigator.maxTouchPoints > 0) ||
-    window.innerWidth <= 1024; // fallback for tablets
+  const pointerCoarse = matchMedia('(pointer: coarse)').matches;
+  const hasOntouchstart = ('ontouchstart' in window);
+  const maxTouchPoints = navigator.maxTouchPoints || 0;
+  const windowWidth = window.innerWidth;
+  const isTouchDevice = pointerCoarse || hasOntouchstart || maxTouchPoints > 0 || windowWidth <= 1024;
+
+  // Store debug info
+  touchDeviceDebugInfo = {
+    isTouchDevice,
+    pointerCoarse,
+    ontouchstart: hasOntouchstart,
+    maxTouchPoints,
+    windowWidth,
+    virtualControlsShown: false
+  };
 
   if (!isTouchDevice) return;
 
@@ -43,6 +63,7 @@ function initVirtualButtons() {
   if (virtualControls) {
     virtualControls.classList.add('show');
     virtualControls.style.display = 'flex'; // Force display
+    touchDeviceDebugInfo.virtualControlsShown = true;
   }
 
   // Add touch event listeners to all virtual buttons
